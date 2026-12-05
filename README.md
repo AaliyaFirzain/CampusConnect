@@ -1,136 +1,229 @@
-# CampusConnect
+# CampusConnect – Smart College Event & Student Management System
 
-CampusConnect is a college event and student management API. The backend is Python Flask with MySQL 8. The frontend is not implemented yet.
+CampusConnect is a web-based college event and student management system designed to simplify student administration, club management, event organization, and event registrations.
 
-Accounts use signed cookie sessions. Privileged roles are stored in MySQL and loaded on every protected request. State-changing requests from a signed-in user require a CSRF token.
+Built using **Python Flask, MySQL, HTML, CSS, and JavaScript**, the application provides role-based access for administrators, organizers, and students.
 
-## Project structure
+## Features
+
+- **Admin Dashboard:** View dashboard statistics and manage students, clubs, and events.
+- **Student Management:** Create, view, update, and manage student records.
+- **Club Management:** Manage college clubs and their memberships.
+- **Event Management:** Create, update, view, and delete college events.
+- **Event Registrations:** Handle student registrations and registration statuses.
+- **Role-Based Access:** Separate permissions for administrators, organizers, and students.
+- **Secure Authentication:** Password hashing and signed session cookies.
+- **CSRF Protection:** Protect state-changing authenticated requests.
+- **Dashboard Reports:** View event and club reports.
+
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Backend | Python, Flask |
+| Database | MySQL 8 |
+| Frontend | HTML, CSS, JavaScript |
+| Authentication | Flask sessions, Werkzeug password hashing |
+| Security | CSRF protection, role-based authorization |
+| Testing | Python unittest, MySQL integration tests |
+
+## Project Structure
 
 ```text
 CampusConnect/
 ├── database/
 │   └── schema.sql
 ├── routes/
+│   ├── __init__.py
 │   ├── admin.py
 │   ├── auth.py
 │   ├── clubs.py
 │   ├── events.py
 │   ├── registrations.py
 │   └── students.py
+├── static/
+│   ├── css/
+│   │   └── style.css
+│   └── js/
+│       ├── admin.js
+│       ├── api.js
+│       ├── clubs.js
+│       ├── events.js
+│       └── login.js
+├── templates/
+│   ├── admin_dashboard.html
+│   └── login.html
 ├── tests/
 │   └── test_backend.py
 ├── app.py
 ├── auth.py
 ├── config.py
 ├── db.py
-├── requirements.txt
-├── .env
 ├── .gitignore
-└── README.md
+├── README.md
+└── requirements.txt
 ```
 
 ## Prerequisites
 
-- Python 3.10+
-- MySQL Server 8 with the `campusconnect` database created from `database/schema.sql`
+- Python 3.10 or later
+- MySQL Server 8
+- Git
+- A modern web browser
 
-The schema has six tables: `Users`, `Students`, `Clubs`, `Events`, `Registrations`, and `Club_Members`. Do not edit `database/schema.sql` for application changes.
+## Installation and Setup
 
-## Setup
+### 1. Clone the repository
 
-1. Create and activate a virtual environment:
+```bash
+git clone https://github.com/AaliyaFirzain/CampusConnect.git
+cd CampusConnect
+```
 
-   ```powershell
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1
-   ```
+### 2. Create a virtual environment
 
-2. Install dependencies:
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+```
 
-   ```powershell
-   pip install -r requirements.txt
-   ```
+### 3. Install dependencies
 
-3. Copy the required settings into `.env` in the project root. The file is ignored by git.
+```bash
+pip install -r requirements.txt
+```
 
-   - `SECRET_KEY`: random string of at least 16 characters
-   - `FLASK_DEBUG`: `1` for local HTTP development, `0` otherwise
-   - `DB_HOST`: MySQL host
-   - `DB_PORT`: MySQL port, usually `3306`
-   - `DB_USER`: MySQL username
-   - `DB_PASSWORD`: MySQL password
-   - `DB_NAME`: `campusconnect`
+### 4. Configure environment variables
 
-   When `FLASK_DEBUG` is off, the session cookie is marked `Secure`. Browsers send that cookie only over HTTPS. Local HTTP development needs `FLASK_DEBUG=1`, or an explicit `SESSION_COOKIE_SECURE=0` in the environment. Leave the secure default in place for any HTTPS deployment.
+Create a `.env` file in the project root.
 
-4. Create the database by applying `database/schema.sql` in MySQL. The script creates `campusconnect` if it is missing and then creates the six tables.
+Configure the following variables:
 
-5. Create the first admin or organizer from the project directory. There is no public registration for these roles.
+```env
+SECRET_KEY=your_random_secret_key
+FLASK_DEBUG=1
 
-   ```powershell
-   flask --app app create-user
-   ```
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=your_mysql_username
+DB_PASSWORD=your_mysql_password
+DB_NAME=campusconnect
+```
 
-   The command prompts for name, email, role (`admin` or `organizer`), and password. Students are created later by an admin through the API.
+**Important:** Replace the placeholder values with your own local configuration. Never commit `.env` or actual credentials to GitHub.
 
-6. Start the development server:
+For local HTTP development, use `FLASK_DEBUG=1`. For HTTPS deployment, use production settings and secure cookies.
 
-   ```powershell
-   python app.py
-   ```
+### 5. Create the database
 
-7. Check the service:
+Run the SQL script in MySQL:
 
-   - `GET http://127.0.0.1:5000/` returns the application status
-   - `GET http://127.0.0.1:5000/health` runs `SELECT 1` against MySQL
+```sql
+SOURCE database/schema.sql;
+```
 
-## Authentication and roles
+The script creates the `campusconnect` database and its six tables:
 
-`POST /api/auth/login` accepts `email` and `password`. A successful login sets an HttpOnly session cookie and returns the user plus `csrf_token`. Send that token on later `POST`, `PUT`, `PATCH`, and `DELETE` requests in the `X-CSRF-Token` header. Login is the only state-changing route that does not require the header.
+- Users
+- Students
+- Clubs
+- Events
+- Registrations
+- Club_Members
 
-`GET /api/auth/me` returns the current user and CSRF token. For a student it also returns department, year, phone, and roll number. `POST /api/auth/logout` clears the session and requires the CSRF token when a session exists.
+### 6. Create the first administrator or organizer
 
-`Users.role` is `admin`, `organizer`, or `student`. The API reads the role from MySQL for every protected request. `Club_Members.role` (`Member` or `Coordinator`) is membership data and does not grant extra API access.
+```bash
+flask --app app create-user
+```
 
-| Action | Admin | Organizer | Student |
+Follow the prompts to create an account.
+
+There is no public registration for administrator or organizer accounts. Students are created through the administrator functionality.
+
+### 7. Run the application
+
+```bash
+python app.py
+```
+
+Open the application:
+
+```text
+http://127.0.0.1:5000/
+```
+
+Health check:
+
+```text
+http://127.0.0.1:5000/health
+```
+
+The health endpoint checks the MySQL database connection.
+
+## Authentication and Security
+
+- Passwords are stored using secure password hashing.
+- Authentication uses signed HTTP-only session cookies.
+- Role-based authorization protects restricted operations.
+- CSRF tokens are required for authenticated state-changing requests.
+- SQL queries use parameterized statements.
+- Database transactions and rollback protect data consistency.
+- Sensitive configuration is stored in environment variables.
+- Password hashes and database credentials are not exposed in API responses.
+
+## User Roles
+
+| Feature | Admin | Organizer | Student |
 |---|---|---|---|
-| List and manage students | Yes | No | Own profile only. Self-update allows `name` and `phone`. |
-| Manage clubs and memberships | Yes | No | Can view clubs, not member rosters |
-| Create, update, and delete events | Any event. `organizer_id` must be an organizer. | Own events only. The owner id comes from the session. | No |
-| View an event's registration roster | Yes | Own events only | No |
-| Register a student for an event | Any student. Status may be `Pending` or `Confirmed`. | No | Self only. Status is `Confirmed`. |
-| Change registration status | Any status | Any status on own events | Own registration, `Cancelled` only |
-| Delete a registration | `Pending` or `Cancelled` | Same, for own events | Same, for own registration |
+| Manage students | Yes | No | Own profile |
+| Manage clubs | Yes | No | View clubs |
+| Manage events | Yes | Own events | No |
+| Event registrations | Manage all | Own event rosters | Register for events |
 | Dashboard and reports | Yes | No | No |
 
-Only `Confirmed` registrations count toward `max_participants`. A confirmed registration must be cancelled before it can be deleted. Registering again after cancellation reactivates that row instead of inserting a duplicate. Deleting a student or an event is rejected while registrations still reference it.
+## API Overview
 
-## API summary
+| Module | Endpoints |
+|---|---|
+| Authentication | `/api/auth/login`, `/api/auth/logout`, `/api/auth/me` |
+| Students | `/api/students` |
+| Clubs | `/api/clubs` |
+| Memberships | `/api/clubs/<club_id>/members` |
+| Events | `/api/events` |
+| Registrations | `/api/registrations` |
+| Admin Dashboard | `/api/admin/dashboard` |
+| Reports | `/api/admin/reports/events`, `/api/admin/reports/clubs` |
 
-All application routes except `GET /`, `GET /health`, and `POST /api/auth/login` require a signed-in user.
+All application routes except the public health/status endpoints and login require authentication.
 
-- Auth: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
-- Students: `GET/POST /api/students`, `GET/PUT/DELETE /api/students/<user_id>`
-- Clubs: `GET/POST /api/clubs`, `GET/PUT/DELETE /api/clubs/<club_id>`
-- Memberships: `POST /api/clubs/<club_id>/members`, `PATCH/DELETE /api/clubs/<club_id>/members/<student_id>`
-- Events: `GET/POST /api/events`, `GET/PUT/DELETE /api/events/<event_id>`
-- Event filters: `club_id` and `upcoming=true`
-- Student filters: `department` and `year`
-- Registrations: `GET/POST /api/registrations`, `GET/PATCH/DELETE /api/registrations/<registration_id>`
-- Registration filters: `student_id`, `event_id`, and `status`, scoped by the caller's role
-- Admin: `GET /api/admin/dashboard`, `GET /api/admin/reports/events`, `GET /api/admin/reports/clubs`
+## Testing
 
-Passwords are stored as hashes. Responses do not include `password_hash` or database credentials. Duplicate emails, roll numbers, club names, and student-event pairs return 409.
+The project includes automated MySQL integration tests.
 
-## Tests
-
-The automated tests use MySQL through the same connection settings as the app, except the database name. They refuse to run against `campusconnect`.
-
-Create or choose an empty database name that contains `test`, then run:
+Create or choose an empty test database whose name contains `test`.
 
 ```powershell
 $env:CAMPUSCONNECT_TEST_DB = "campusconnect_test"
 .\venv\Scripts\python.exe -m unittest tests.test_backend -v
 ```
 
-On the first run the suite creates that database if the MySQL account is allowed to, applies the existing table definitions, and deletes only rows inside that test database. It does not modify `.env` or `database/schema.sql`. If `CAMPUSCONNECT_TEST_DB` is unset, the tests are skipped.
+The test suite uses MySQL and refuses to run against the main `campusconnect` database. It creates and cleans test data only in the designated test database.
+
+## Database Design
+
+The database uses six related tables with primary keys, foreign keys, unique constraints, and validation checks to maintain data integrity.
+
+## Project Goal
+
+CampusConnect aims to simplify college event coordination and student administration through a centralized web-based management platform.
+
+## Author
+
+**Aaliya Firzain**
+
+GitHub: [@AaliyaFirzain](https://github.com/AaliyaFirzain)
+
+---
+
+*Developed as a college DBMS project.*
