@@ -1,0 +1,471 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — CampusConnect</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+
+<body class="dashboard-page">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="brand-badge">CampusConnect</span>
+        <span class="topbar-role">Admin Portal</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="user-meta" id="admin-user-meta">
+          <span class="user-name" id="admin-name">Loading admin...</span>
+          <span class="user-email" id="admin-email"></span>
+        </div>
+
+        <button type="button" id="refresh-btn" class="btn btn-secondary btn-compact">
+          Refresh
+        </button>
+
+        <button type="button" id="logout-btn" class="btn btn-outline btn-compact">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <div class="dashboard-container">
+
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">System Overview &amp; Reports</h1>
+          <p class="page-subtitle">
+            Live metrics and management across students, clubs, events, and registrations.
+          </p>
+        </div>
+        <span id="dashboard-status" class="status-pill" aria-live="polite">Loading...</span>
+      </div>
+
+      <div id="dashboard-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+      <!-- KEY STATISTICS -->
+      <section aria-labelledby="stats-heading" class="section-block">
+        <h2 id="stats-heading" class="section-heading">Key Statistics</h2>
+
+        <div class="stats-grid" id="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">Total Students</span>
+            <strong class="stat-value" id="stat-total-students">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Total Clubs</span>
+            <strong class="stat-value" id="stat-total-clubs">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Total Events</span>
+            <strong class="stat-value" id="stat-total-events">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Upcoming Events</span>
+            <strong class="stat-value" id="stat-upcoming-events">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Total Registrations</span>
+            <strong class="stat-value" id="stat-total-registrations">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Confirmed Registrations</span>
+            <strong class="stat-value" id="stat-confirmed-registrations">—</strong>
+          </article>
+        </div>
+      </section>
+
+      <!-- STUDENT MANAGEMENT -->
+      <section aria-labelledby="students-mgmt-heading" class="section-block">
+
+        <div class="section-header-row">
+          <div class="section-title-group">
+            <h2 id="students-mgmt-heading" class="section-heading">Student Management</h2>
+            <span class="section-count" id="students-count">0 students</span>
+          </div>
+
+          <div class="section-actions">
+            <button type="button" id="add-student-btn" class="btn btn-primary btn-compact">
+              Add Student
+            </button>
+          </div>
+        </div>
+
+        <div id="students-feedback" class="alert alert-success" role="status" aria-live="polite" hidden></div>
+        <div id="students-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Roll No.</th>
+                  <th scope="col">Full Name</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Department</th>
+                  <th scope="col" class="num-col">Year</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col" class="actions-col">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody id="students-table-body">
+                <tr>
+                  <td colspan="7" class="table-placeholder">Loading students...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- EVENTS MANAGEMENT -->
+      <section aria-labelledby="events-report-heading" class="section-block">
+
+        <div class="section-header-row">
+          <div class="section-title-group">
+            <h2 id="events-report-heading" class="section-heading">Events Management</h2>
+            <span class="section-count" id="events-report-count">0 events</span>
+          </div>
+
+          <div class="section-actions">
+            <button type="button" id="add-event-btn" class="btn btn-primary btn-compact">
+              Add Event
+            </button>
+          </div>
+        </div>
+
+        <div id="events-feedback" class="alert alert-success" role="status" aria-live="polite" hidden></div>
+        <div id="events-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Event</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Venue</th>
+                  <th scope="col">Club</th>
+                  <th scope="col">Organizer</th>
+                  <th scope="col" class="num-col">Capacity</th>
+                  <th scope="col" class="num-col">Confirmed</th>
+                  <th scope="col" class="num-col">Available</th>
+                  <th scope="col" class="actions-col">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody id="events-report-body">
+                <tr>
+                  <td colspan="9" class="table-placeholder">Loading events...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLUBS MANAGEMENT -->
+      <section aria-labelledby="clubs-report-heading" class="section-block">
+
+        <div class="section-header-row">
+          <div class="section-title-group">
+            <h2 id="clubs-report-heading" class="section-heading">Clubs Management</h2>
+            <span class="section-count" id="clubs-report-count">0 clubs</span>
+          </div>
+
+          <div class="section-actions">
+            <button type="button" id="add-club-btn" class="btn btn-primary btn-compact">
+              Add Club
+            </button>
+          </div>
+        </div>
+
+        <div id="clubs-feedback" class="alert alert-success" role="status" aria-live="polite" hidden></div>
+        <div id="clubs-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Club Name</th>
+                  <th scope="col">Faculty In-Charge</th>
+                  <th scope="col">Description</th>
+                  <th scope="col" class="num-col">Members</th>
+                  <th scope="col" class="actions-col">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody id="clubs-report-body">
+                <tr>
+                  <td colspan="5" class="table-placeholder">Loading clubs...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- STUDENT ADD / EDIT MODAL -->
+  <div
+    id="student-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="student-modal-title"
+    hidden
+  >
+    <div class="modal-card">
+
+      <div class="modal-header">
+        <h2 id="student-modal-title" class="modal-title">Add Student</h2>
+
+        <button
+          type="button"
+          id="close-student-modal-btn"
+          class="modal-close-btn"
+          aria-label="Close modal"
+        >&times;</button>
+      </div>
+
+      <div id="student-modal-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+      <form id="student-form" class="modal-form" novalidate>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="student-name" class="form-label">Full Name *</label>
+            <input id="student-name" name="name" type="text" class="form-input"
+              maxlength="100" placeholder="e.g., Aarav Sharma" required />
+            <span id="student-name-error" class="field-error" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="student-email" class="form-label">Email *</label>
+            <input id="student-email" name="email" type="email" class="form-input"
+              maxlength="100" placeholder="e.g., aarav@college.edu" required />
+            <span id="student-email-error" class="field-error" role="alert"></span>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group" id="student-password-group">
+            <label for="student-password" class="form-label">Password *</label>
+            <input id="student-password" name="password" type="password"
+              class="form-input" minlength="8" maxlength="128"
+              placeholder="8–128 characters" autocomplete="new-password" />
+            <span id="student-password-error" class="field-error" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="student-roll-number" class="form-label">Roll Number *</label>
+            <input id="student-roll-number" name="roll_number" type="text"
+              class="form-input" maxlength="20" placeholder="e.g., CS23B101" required />
+            <span id="student-roll-number-error" class="field-error" role="alert"></span>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="student-department" class="form-label">Department *</label>
+            <input id="student-department" name="department" type="text"
+              class="form-input" maxlength="50" placeholder="e.g., Computer Science" required />
+            <span id="student-department-error" class="field-error" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="student-year" class="form-label">Year (1–4) *</label>
+            <select id="student-year" name="year" class="form-input" required>
+              <option value="">Select year</option>
+              <option value="1">Year 1</option>
+              <option value="2">Year 2</option>
+              <option value="3">Year 3</option>
+              <option value="4">Year 4</option>
+            </select>
+            <span id="student-year-error" class="field-error" role="alert"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="student-phone" class="form-label">Phone</label>
+          <input id="student-phone" name="phone" type="tel"
+            class="form-input" maxlength="15"
+            placeholder="Optional (e.g., +91 9876543210)" />
+          <span id="student-phone-error" class="field-error" role="alert"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-student-btn" class="btn btn-outline btn-compact">
+            Cancel
+          </button>
+
+          <button type="submit" id="save-student-btn" class="btn btn-primary btn-compact">
+            Save Student
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CLUB ADD / EDIT MODAL -->
+  <div
+    id="club-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="club-modal-title"
+    hidden
+  >
+    <div class="modal-card">
+
+      <div class="modal-header">
+        <h2 id="club-modal-title" class="modal-title">Add Club</h2>
+
+        <button
+          type="button"
+          id="close-club-modal-btn"
+          class="modal-close-btn"
+          aria-label="Close modal"
+        >&times;</button>
+      </div>
+
+      <div id="club-modal-error" class="alert alert-error" role="alert" hidden></div>
+
+      <form id="club-form" class="modal-form" novalidate>
+
+        <div class="form-group">
+          <label for="club-name" class="form-label">Club Name *</label>
+          <input id="club-name" name="club_name" type="text"
+            class="form-input" maxlength="100" required />
+        </div>
+
+        <div class="form-group">
+          <label for="club-faculty" class="form-label">Faculty In-Charge</label>
+          <input id="club-faculty" name="faculty_incharge" type="text"
+            class="form-input" maxlength="100" />
+        </div>
+
+        <div class="form-group">
+          <label for="club-description" class="form-label">Description</label>
+          <textarea id="club-description" name="description"
+            class="form-input" rows="4"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-club-btn" class="btn btn-outline btn-compact">
+            Cancel
+          </button>
+
+          <button type="submit" id="save-club-btn" class="btn btn-primary btn-compact">
+            Create Club
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EVENT ADD / EDIT MODAL -->
+  <div
+    id="event-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="event-modal-title"
+    hidden
+  >
+    <div class="modal-card">
+
+      <div class="modal-header">
+        <h2 id="event-modal-title" class="modal-title">Add Event</h2>
+
+        <button
+          type="button"
+          id="close-event-modal-btn"
+          class="modal-close-btn"
+          aria-label="Close modal"
+        >&times;</button>
+      </div>
+
+      <div id="event-modal-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+      <form id="event-form" class="modal-form" novalidate>
+
+        <div class="form-group">
+          <label for="event-title" class="form-label">Event Title *</label>
+          <input id="event-title" name="title" type="text"
+            class="form-input" maxlength="150" required />
+        </div>
+
+        <div class="form-group">
+          <label for="event-description" class="form-label">Description</label>
+          <textarea id="event-description" name="description"
+            class="form-input" rows="3"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="event-date" class="form-label">Event Date and Time *</label>
+          <input id="event-date" name="event_date" type="datetime-local"
+            class="form-input" required />
+        </div>
+
+        <div class="form-group">
+          <label for="event-venue" class="form-label">Venue *</label>
+          <input id="event-venue" name="venue" type="text"
+            class="form-input" maxlength="150" required />
+        </div>
+
+        <div class="form-group">
+          <label for="event-capacity" class="form-label">Maximum Participants *</label>
+          <input id="event-capacity" name="max_participants" type="number"
+            class="form-input" min="1" required />
+        </div>
+
+        <div class="form-group">
+          <label for="event-club" class="form-label">Club</label>
+          <select id="event-club" name="club_id" class="form-input">
+            <option value="">No Club</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="event-organizer-group">
+          <label for="event-organizer" class="form-label">Organizer User ID *</label>
+          <input id="event-organizer" name="organizer_id" type="number"
+            class="form-input" min="1" required />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-event-btn" class="btn btn-outline btn-compact">
+            Cancel
+          </button>
+
+          <button type="submit" id="save-event-btn" class="btn btn-primary btn-compact">
+            Create Event
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT FILES -->
+  <script type="module" src="/static/js/admin.js"></script>
+  <script type="module" src="/static/js/clubs.js"></script>
+  <script type="module" src="/static/js/events.js"></script>
+
+</body>
+</html>
