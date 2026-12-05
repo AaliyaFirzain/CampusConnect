@@ -1,121 +1,107 @@
+from contextlib import contextmanager
+from typing import Tuple
 
-import os
-from datetime import timedelta
-from pathlib import Path
+from flask import current_app, has_app_context
+import mysql.connector
+from mysql.connector import Error as MySQLError
 
-from dotenv import load_dotenv
-
-BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR / ".env", override=False)
-
-_PLACEHOLDER_SECRET_KEYS = {
-    "replace-with-a-secure-random-key",
-    "change-this-to-a-secure-random-secret-key",
-    "your-secret-key",
-    "your_secret_key",
-    "changeme",
-    "secret",
-}
+from config import Config
 
 
-class Config:
-    """Flask application configuration loaded from environment variables."""
+def get_db_connection():
+    """Create and return a new connection to the MySQL database."""
+    return mysql.connector.connect(**Config.get_db_config())
 
-    DEBUG = os.getenv("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
-    SECRET_KEY = os.getenv("SECRET_KEY")
 
-    SESSION_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = os.getenv(
-        "SESSION_COOKIE_SECURE",
-        "0" if DEBUG else "1",
-    ).lower() in ("1", "true", "yes")
-
-    PERMANENT_SESSION_LIFETIME = timedelta(hours=2)
-
-    @classmethod
-    def validate_secret_key(cls) -> str:
-        secret_key = (cls.SECRET_KEY or "").strip()
-        lowered = secret_key.lower()
-
-        if (
-            not secret_key
-            or lowered in _PLACEHOLDER_SECRET_KEYS
-            or lowered.startswith(("replace-with", "change-this", "your-"))
-            or len(secret_key) < 16
-        ):
-            raise RuntimeError(
-                "SECRET_KEY is missing or invalid. "
-                "Set a secure random SECRET_KEY in .env."
-            )
-
-        return secret_key
-
-    @staticmethod
-    def get_db_config() -> dict:
-        """Validate and return MySQL-compatible connection parameters."""
-
-        db_host = os.getenv("DB_HOST")
-        db_user = os.getenv("DB_USER")
-        db_password = os.getenv("DB_PASSWORD")
-        db_name = os.getenv("DB_NAME")
-
-        required_vars = {
-            "DB_HOST": db_host,
-            "DB_USER": db_user,
-            "DB_PASSWORD": db_password,
-            "DB_NAME": db_name,
-        }
-
-        missing = [
-            key for key, value in required_vars.items()
-            if value is None or (key != "DB_PASSWORD" and not value.strip())
-        ]
-
-        if missing:
-            raise RuntimeError(
-                "Missing required database environment variables: "
-                + ", ".join(missing)
-            )
-
-        raw_port = os.getenv("DB_PORT", "3306").strip()
-
+def close_db_resources(cursor=None, conn=None, logger=None) -> None:
+    """Safely close cursor and connection independently without checking is_connected()."""
+    if cursor is not None:
         try:
-            db_port = int(raw_port)
-        except ValueError as exc:
-            raise RuntimeError(
-                "DB_PORT must be an integer between 1 and 65535."
-            ) from exc
-
-        if not 1 <= db_port <= 65535:
-            raise RuntimeError("DB_PORT must be between 1 and 65535.")
-
-        config = {
-            "host": db_host.strip(),
-            "port": db_port,
-            "user": db_user.strip(),
-            "password": db_password,
-            "database": db_name.strip(),
-            "charset": "utf8mb4",
-            "collation": "utf8mb4_unicode_ci",
-            "use_unicode": True,
-            "connection_timeout": 5,
-        }
-
-        # Enable verified TLS when a CA certificate is configured.
-        ssl_ca = os.getenv("DB_SSL_CA", "").strip()
-
-        if ssl_ca:
-            if not Path(ssl_ca).is_file():
-                raise RuntimeError(
-                    "DB_SSL_CA points to a certificate file that does not exist."
+            cursor.close()
+        except Exception as exc:
+            if logger is not None:
+                logger.warning(
+                    "Failed to close database cursor cleanly (%s)",
+                    type(exc).__name__,
                 )
 
-            config.update({
-                "ssl_ca": ssl_ca,
-                "ssl_verify_cert": True,
-                "ssl_verify_identity": True,
-                "ssl_disabled": False,
-            })
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception as exc:
+            if logger is not None:
+                logger.warning(
+                    "Failed to close database connection cleanly (%s)",
+                    type(exc).__name__,
+                )
 
-        return config
+
+@contextmanager
+def db_cursor(dictionary: bool = True, commit: bool = False):
+    """Provide a managed MySQL cursor with optional transaction commit/rollback."""
+    conn = None
+    cursor = None
+    logger = current_app.logger if has_app_context() else None
+
+    try:
+        conn = get_db_connection()
+        if commit:
+            conn.start_transaction()
+        cursor = conn.cursor(dictionary=dictionary)
+        yield cursor
+        if commit:
+            conn.commit()
+    except Exception:
+        if commit and conn is not None:
+            try:
+                conn.rollback()
+            except Exception as rollback_exc:
+                if logger is not None:
+                    logger.warning(
+                        "Database transaction rollback failed (%s)",
+                        type(rollback_exc).__name__,
+                    )
+        raise
+    finally:
+        close_db_resources(cursor=cursor, conn=conn, logger=logger)
+
+
+def map_mysql_error(exc: MySQLError) -> Tuple[dict, int]:
+    """Map MySQL errors to safe JSON payloads without leaking raw DB details or credentials."""
+    errno = getattr(exc, "errno", None)
+    logger = current_app.logger if has_app_context() else None
+
+    if errno == 1062:
+        msg = (getattr(exc, "msg", "") or "").lower()
+        if "uq_users_email" in msg or "email" in msg:
+            return {"error": "A user with this email already exists."}, 409
+        if "uq_students_roll_number" in msg or "roll_number" in msg:
+            return {"error": "A student with this roll number already exists."}, 409
+        if "uq_clubs_club_name" in msg or "club_name" in msg:
+            return {"error": "A club with this name already exists."}, 409
+        if "uq_registrations_student_event" in msg:
+            return {"error": "This student is already registered for the event."}, 409
+        return {"error": "A record with a conflicting unique value already exists."}, 409
+
+    if errno == 1451:
+        return {
+            "error": "Cannot delete or update this record because related records exist."
+        }, 409
+
+    if errno == 1452:
+        return {"error": "Referenced parent record does not exist."}, 400
+
+    if errno == 3819:
+        return {"error": "One or more values violate database check constraints."}, 400
+
+    if errno == 1406:
+        return {"error": "One or more values exceed the maximum allowed length."}, 400
+
+    if errno in (2002, 2003, 2005, 2006, 2013):
+        if logger is not None:
+            logger.error("Database connectivity error (%s, errno=%s)", type(exc).__name__, errno)
+        return {"error": "Database service is temporarily unavailable."}, 503
+
+    if logger is not None:
+        logger.error("Database operation failed (%s, errno=%s)", type(exc).__name__, errno)
+    return {"error": "An internal database error occurred."}, 500
