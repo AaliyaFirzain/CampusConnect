@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Portal — CampusConnect</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+
+<body class="dashboard-page">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="brand-badge">CampusConnect</span>
+        <span class="topbar-role">Student Portal</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="user-meta" id="student-user-meta">
+          <span class="user-name" id="student-name">Loading student...</span>
+          <span class="user-email" id="student-submeta"></span>
+        </div>
+
+        <button type="button" id="refresh-btn" class="btn btn-secondary btn-compact">
+          Refresh
+        </button>
+
+        <button type="button" id="logout-btn" class="btn btn-outline btn-compact">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <div class="dashboard-container">
+
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" id="welcome-heading">Welcome to CampusConnect</h1>
+          <p class="page-subtitle">
+            View your academic profile, explore campus clubs, register for upcoming events, and manage your registrations.
+          </p>
+        </div>
+        <span id="dashboard-status" class="status-pill status-loading" aria-live="polite">Loading...</span>
+      </div>
+
+      <div id="dashboard-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+      <!-- STUDENT PROFILE -->
+      <section aria-labelledby="profile-heading" class="section-block">
+        <div class="section-header-row">
+          <h2 id="profile-heading" class="section-heading">My Profile</h2>
+        </div>
+
+        <div class="profile-card" id="student-profile-card">
+          <div class="profile-grid">
+            <div class="profile-item">
+              <span class="profile-label">Roll Number</span>
+              <strong class="profile-value" id="profile-roll-number">—</strong>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Department</span>
+              <strong class="profile-value" id="profile-department">—</strong>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Year</span>
+              <strong class="profile-value" id="profile-year">—</strong>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Email</span>
+              <strong class="profile-value" id="profile-email">—</strong>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Phone</span>
+              <strong class="profile-value" id="profile-phone">—</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUMMARY METRICS -->
+      <section aria-labelledby="student-stats-heading" class="section-block">
+        <h2 id="student-stats-heading" class="section-heading">Activity Summary</h2>
+
+        <div class="stats-grid" id="student-stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">Upcoming Events</span>
+            <strong class="stat-value" id="stat-upcoming-events">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Total Registrations</span>
+            <strong class="stat-value" id="stat-total-registrations">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Confirmed Events</span>
+            <strong class="stat-value" id="stat-confirmed-registrations">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Cancelled Registrations</span>
+            <strong class="stat-value" id="stat-cancelled-registrations">—</strong>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Available Clubs</span>
+            <strong class="stat-value" id="stat-total-clubs">—</strong>
+          </article>
+        </div>
+      </section>
+
+      <!-- UPCOMING EVENTS -->
+      <section aria-labelledby="events-heading" class="section-block">
+        <div class="section-header-row">
+          <div class="section-title-group">
+            <h2 id="events-heading" class="section-heading">Upcoming Events</h2>
+            <span class="section-count" id="events-count">0 events</span>
+          </div>
+        </div>
+
+        <div id="events-feedback" class="alert alert-success" role="status" aria-live="polite" hidden></div>
+        <div id="events-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+        <div id="events-grid" class="portal-cards-grid" aria-live="polite">
+          <div class="portal-empty-card">Loading upcoming events...</div>
+        </div>
+      </section>
+
+      <!-- MY REGISTRATIONS -->
+      <section aria-labelledby="registrations-heading" class="section-block">
+        <div class="section-header-row">
+          <div class="section-title-group">
+            <h2 id="registrations-heading" class="section-heading">My Registrations</h2>
+            <span class="section-count" id="registrations-count">0 registrations</span>
+          </div>
+        </div>
+
+        <div id="registrations-feedback" class="alert alert-success" role="status" aria-live="polite" hidden></div>
+        <div id="registrations-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Event</th>
+                  <th scope="col">Date &amp; Time</th>
+                  <th scope="col">Venue</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Registered On</th>
+                  <th scope="col" class="actions-col">Action</th>
+                </tr>
+              </thead>
+
+              <tbody id="registrations-table-body">
+                <tr>
+                  <td colspan="6" class="table-placeholder">Loading registrations...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CAMPUS CLUBS -->
+      <section aria-labelledby="clubs-heading" class="section-block">
+        <div class="section-header-row">
+          <div class="section-title-group">
+            <h2 id="clubs-heading" class="section-heading">Campus Clubs</h2>
+            <span class="section-count" id="clubs-count">0 clubs</span>
+          </div>
+        </div>
+
+        <div id="clubs-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+        <div id="clubs-grid" class="portal-cards-grid" aria-live="polite">
+          <div class="portal-empty-card">Loading clubs...</div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script type="module" src="{{ url_for('static', filename='js/student.js') }}"></script>
+</body>
+</html>

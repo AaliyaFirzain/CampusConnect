@@ -426,7 +426,7 @@
         <div class="form-group">
           <label for="event-venue" class="form-label">Venue *</label>
           <input id="event-venue" name="venue" type="text"
-            class="form-input" maxlength="150" required />
+            class="form-input" maxlength="100" required />
         </div>
 
         <div class="form-group">
@@ -443,9 +443,10 @@
         </div>
 
         <div class="form-group" id="event-organizer-group">
-          <label for="event-organizer" class="form-label">Organizer User ID *</label>
-          <input id="event-organizer" name="organizer_id" type="number"
-            class="form-input" min="1" required />
+          <label for="event-organizer" class="form-label">Organizer *</label>
+          <select id="event-organizer" name="organizer_id" class="form-input" required>
+            <option value="">Select organizer</option>
+          </select>
         </div>
 
         <div class="modal-actions">

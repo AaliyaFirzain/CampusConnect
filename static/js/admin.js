@@ -61,10 +61,6 @@ const fieldErrorEls = {
   phone: document.getElementById("student-phone-error"),
 };
 
-const eventsBodyEl = document.getElementById("events-report-body");
-const eventsCountEl = document.getElementById("events-report-count");
-const clubsBodyEl = document.getElementById("clubs-report-body");
-const clubsCountEl = document.getElementById("clubs-report-count");
 
 let isLoadingData = false;
 let isSavingStudent = false;
@@ -185,39 +181,12 @@ function setLoadingState(isLoading) {
     });
 
     setPlaceholderRow(studentsBodyEl, 7, "Loading students...");
-    setPlaceholderRow(eventsBodyEl, 11, "Loading events report...");
-    setPlaceholderRow(clubsBodyEl, 6, "Loading clubs report...");
   }
 }
 
 function formatNumber(value) {
   const num = Number(value);
   return Number.isFinite(num) ? num.toLocaleString() : "0";
-}
-
-function formatDateTime(isoString) {
-  if (!isoString || typeof isoString !== "string") return "—";
-
-  const parsed = new Date(isoString);
-
-  if (Number.isNaN(parsed.getTime())) return isoString;
-
-  return parsed.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
-function formatDateOnly(isoString) {
-  if (!isoString || typeof isoString !== "string") return "—";
-
-  const parsed = new Date(isoString);
-
-  if (Number.isNaN(parsed.getTime())) return isoString;
-
-  return parsed.toLocaleDateString(undefined, {
-    dateStyle: "medium",
-  });
 }
 
 function createCell(text, className = "") {
@@ -309,85 +278,11 @@ function renderStudentsTable(students, count) {
   studentsBodyEl.appendChild(fragment);
 }
 
-function renderEventsReport(events, count) {
-  const list = Array.isArray(events) ? events : [];
-  const totalCount = typeof count === "number" ? count : list.length;
-
-  if (eventsCountEl) {
-    eventsCountEl.textContent =
-      `${totalCount} ${totalCount === 1 ? "event" : "events"}`;
-  }
-
-  if (!eventsBodyEl) return;
-
-  eventsBodyEl.textContent = "";
-
-  if (list.length === 0) {
-    setPlaceholderRow(eventsBodyEl, 11, "No event report records found.");
-    return;
-  }
-
-  const fragment = document.createDocumentFragment();
-
-  for (const ev of list) {
-    const tr = document.createElement("tr");
-
-    tr.appendChild(createCell(ev.title ?? "—", "cell-strong"));
-    tr.appendChild(createCell(formatDateTime(ev.event_date)));
-    tr.appendChild(createCell(ev.venue ?? "—"));
-    tr.appendChild(createCell(ev.club_name || "Independent"));
-    tr.appendChild(createCell(ev.organizer_name ?? "—"));
-    tr.appendChild(createCell(formatNumber(ev.max_participants ?? 0), "num-col"));
-    tr.appendChild(createCell(formatNumber(ev.confirmed_registrations ?? 0), "num-col"));
-    tr.appendChild(createCell(formatNumber(ev.pending_registrations ?? 0), "num-col"));
-    tr.appendChild(createCell(formatNumber(ev.cancelled_registrations ?? 0), "num-col"));
-    tr.appendChild(createCell(formatNumber(ev.total_registrations ?? 0), "num-col"));
-    tr.appendChild(createCell(formatNumber(ev.available_seats ?? 0), "num-col cell-highlight"));
-
-    fragment.appendChild(tr);
-  }
-
-  eventsBodyEl.appendChild(fragment);
-}
-
-function renderClubsReport(clubs, count) {
-  const list = Array.isArray(clubs) ? clubs : [];
-  const totalCount = typeof count === "number" ? count : list.length;
-
-  if (clubsCountEl) {
-    clubsCountEl.textContent =
-      `${totalCount} ${totalCount === 1 ? "club" : "clubs"}`;
-  }
-
-  if (!clubsBodyEl) return;
-
-  clubsBodyEl.textContent = "";
-
-  if (list.length === 0) {
-    setPlaceholderRow(clubsBodyEl, 6, "No club report records found.");
-    return;
-  }
-
-  const fragment = document.createDocumentFragment();
-
-  for (const club of list) {
-    const tr = document.createElement("tr");
-
-    tr.appendChild(createCell(club.club_name ?? "—", "cell-strong"));
-    tr.appendChild(createCell(club.faculty_incharge || "—"));
-    tr.appendChild(createCell(club.description || "—", "cell-desc"));
-    tr.appendChild(createCell(formatNumber(club.member_count ?? 0), "num-col"));
-    tr.appendChild(createCell(formatNumber(club.event_count ?? 0), "num-col"));
-    tr.appendChild(createCell(formatDateOnly(club.created_at)));
-
-    fragment.appendChild(tr);
-  }
-
-  clubsBodyEl.appendChild(fragment);
-}
-
-function redirectToLogin() {
-  window.location.replace(LOGIN_URL);
+function redirectToLogin(reason = null) {
+  const destination = reason
+    ? `${LOGIN_URL}?reason=${encodeURIComponent(reason)}`
+    : LOGIN_URL;
+  window.location.replace(destination);
 }
 
 function openCreateStudentModal() {
@@ -632,7 +527,7 @@ async function handleStudentFormSubmit(event) {
     setModalSaving(false);
 
     if (err && (err.status === 401 || err.status === 403)) {
-      redirectToLogin();
+      redirectToLogin(err.status === 401 ? "session_expired" : "auth_required");
       return;
     }
 
@@ -675,7 +570,7 @@ async function handleDeleteStudent(student) {
     renderStudentsTable(studentsCache, studentsCache.length);
 
     if (err && (err.status === 401 || err.status === 403)) {
-      redirectToLogin();
+      redirectToLogin(err.status === 401 ? "session_expired" : "auth_required");
       return;
     }
 
@@ -719,12 +614,10 @@ async function loadAdminData() {
   setLoadingState(true);
 
   try {
-    const [dashboardRes, studentsRes, eventsRes, clubsRes] =
+    const [dashboardRes, studentsRes] =
       await Promise.all([
         apiGet("/api/admin/dashboard"),
         apiGet("/api/students"),
-        apiGet("/api/admin/reports/events"),
-        apiGet("/api/admin/reports/clubs"),
       ]);
 
     renderDashboardStats(
@@ -736,20 +629,10 @@ async function loadAdminData() {
       studentsRes ? studentsRes.count : 0
     );
 
-    renderEventsReport(
-      eventsRes ? eventsRes.events : [],
-      eventsRes ? eventsRes.count : 0
-    );
-
-    renderClubsReport(
-      clubsRes ? clubsRes.clubs : [],
-      clubsRes ? clubsRes.count : 0
-    );
-
     setStatus("Up to date", "ready");
   } catch (err) {
     if (err && (err.status === 401 || err.status === 403)) {
-      redirectToLogin();
+      redirectToLogin(err.status === 401 ? "session_expired" : "auth_required");
       return;
     }
 

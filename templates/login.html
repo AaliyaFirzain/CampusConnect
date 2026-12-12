@@ -1,65 +1,146 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CampusConnect | Login</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <title>CampusConnect | Sign In</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-    <main class="login-container">
-        <section class="login-card">
-            <div class="brand">
-                <h1>CampusConnect</h1>
-                <p>Smart College Event & Student Management System</p>
+<body class="login-page">
+    <main class="login-layout">
+        <section class="login-hero" aria-label="CampusConnect Overview">
+            <div class="login-hero-bg" aria-hidden="true">
+                <span class="login-hero-orb login-hero-orb-1"></span>
+                <span class="login-hero-orb login-hero-orb-2"></span>
             </div>
 
-            <h2>Welcome Back</h2>
-            <p class="subtitle">Sign in to continue to your account.</p>
-
-            <div id="error-message" class="error-message" role="alert" hidden></div>
-
-            <form id="login-form">
-                <div class="form-group">
-                    <label for="email">Email Address</label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        placeholder="Enter your email"
-                        maxlength="100"
-                        autocomplete="username"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="password">Password</label>
-                    <div class="password-wrapper">
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            placeholder="Enter your password"
-                            autocomplete="current-password"
-                            required
-                        >
-                        <button type="button" id="toggle-password" class="toggle-password">
-                            Show
-                        </button>
+            <div class="login-hero-inner">
+                <div class="login-brand">
+                    <div class="login-brand-mark" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="login-brand-name">CampusConnect</span>
+                        <span class="login-brand-tag">Campus Portal</span>
                     </div>
                 </div>
 
-                <button type="submit" id="login-button" class="login-button">
-                    Sign In
-                </button>
-            </form>
+                <div class="login-hero-copy">
+                    <h1>Smart College Event &amp; Student Management</h1>
+                    <p>
+                        One unified platform connecting students, campus clubs, event organizers,
+                        and administrators across your institution.
+                    </p>
+                </div>
 
-            <p class="footer-text">CampusConnect &copy; 2026</p>
+                <ul class="login-feature-list">
+                    <li class="login-feature-item">
+                        <span class="login-feature-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Live Event Registrations</strong>
+                            <span>Discover upcoming campus events and reserve seats with real-time availability.</span>
+                        </div>
+                    </li>
+                    <li class="login-feature-item">
+                        <span class="login-feature-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Clubs &amp; Campus Communities</strong>
+                            <span>Track student club memberships, coordinators, and organized activities.</span>
+                        </div>
+                    </li>
+                    <li class="login-feature-item">
+                        <span class="login-feature-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Role-Based Portal Access</strong>
+                            <span>Dedicated workflows for students, event organizers, and system admins.</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="login-form-panel" aria-label="Sign In Form">
+            <div class="login-card">
+                <div class="login-card-header">
+                    <span class="login-pill">Account Sign In</span>
+                    <h2 class="login-heading">Welcome Back</h2>
+                    <p class="login-subtitle">Sign in to continue to your CampusConnect dashboard.</p>
+                </div>
+
+                <div id="error-message" class="login-alert" role="alert" aria-live="polite" hidden></div>
+
+                <form id="login-form" class="login-form" novalidate>
+                    <div class="login-field-group">
+                        <label for="email" class="login-label">Email Address</label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            class="login-input"
+                            placeholder="Enter your institutional email"
+                            maxlength="100"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                    <div class="login-field-group">
+                        <label for="password" class="login-label">Password</label>
+                        <div class="login-password-wrapper">
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                class="login-input login-input-password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                id="toggle-password"
+                                class="login-toggle-password"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="login-button" class="login-button">
+                        Sign In
+                    </button>
+                </form>
+
+                <footer class="login-footer">
+                    <p class="login-footer-text">CampusConnect &copy; 2026 &middot; College Event &amp; Student Portal</p>
+                </footer>
+            </div>
         </section>
     </main>
 
-    <script type="module" src="/static/js/login.js"></script>
+    <script type="module" src="{{ url_for('static', filename='js/login.js') }}"></script>
 </body>
 </html>

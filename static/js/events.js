@@ -31,6 +31,19 @@ const organizerInput = $("event-organizer");
 let editingEventId = null;
 let events = [];
 let clubs = [];
+let organizers = [];
+
+function redirectIfAuthError(error) {
+  if (error?.status === 401 || error?.status === 403) {
+    window.location.replace(
+      error.status === 401
+        ? "/app?reason=session_expired"
+        : "/app?reason=auth_required"
+    );
+    return true;
+  }
+  return false;
+}
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -194,6 +207,7 @@ async function loadEvents() {
     renderEvents();
     hideMessage(eventError);
   } catch (error) {
+    if (redirectIfAuthError(error)) return;
     console.error("Failed to load events:", error);
 
     events = [];
@@ -231,9 +245,41 @@ async function loadClubs() {
       `).join("")}
     `;
   } catch (error) {
+    if (redirectIfAuthError(error)) return;
     console.error("Failed to load clubs:", error);
     clubs = [];
     clubSelect.innerHTML = `<option value="">No club available</option>`;
+  }
+}
+
+async function loadOrganizers() {
+  if (!organizerInput) return;
+
+  try {
+    const response = await apiGet("/api/admin/organizers");
+
+    organizers = Array.isArray(response?.organizers)
+      ? response.organizers
+      : [];
+
+    if (organizers.length === 0) {
+      organizerInput.innerHTML = `<option value="">No organizer account available</option>`;
+      return;
+    }
+
+    organizerInput.innerHTML = `
+      <option value="">Select organizer</option>
+      ${organizers.map((org) => `
+        <option value="${Number(org.user_id)}">
+          ${escapeHTML(org.name)} (ID: ${Number(org.user_id)})
+        </option>
+      `).join("")}
+    `;
+  } catch (error) {
+    if (redirectIfAuthError(error)) return;
+    console.error("Failed to load organizers:", error);
+    organizers = [];
+    organizerInput.innerHTML = `<option value="">Unable to load organizers</option>`;
   }
 }
 
@@ -282,6 +328,9 @@ function openAddModal() {
 
   if (organizerInput) {
     organizerInput.required = true;
+    if (organizers.length === 1) {
+      organizerInput.value = String(organizers[0].user_id);
+    }
   }
 
   if (eventModal) {
@@ -309,7 +358,7 @@ function openEditModal(event) {
 
   if (organizerInput) {
     organizerInput.required = true;
-    organizerInput.value = event.organizer_id ?? "";
+    organizerInput.value = event.organizer_id != null ? String(event.organizer_id) : "";
   }
 
   $("event-title").value = event.title ?? "";
@@ -366,12 +415,12 @@ function getEventFormData() {
     const organizerId = Number(organizerValue);
 
     if (!Number.isSafeInteger(organizerId) || organizerId <= 0) {
-      throw new Error("Organizer User ID must be a positive integer.");
+      throw new Error("Please select a valid organizer.");
     }
 
     payload.organizer_id = organizerId;
   } else {
-    throw new Error("Please enter the Organizer User ID.");
+    throw new Error("Please select an organizer.");
   }
 
   return payload;
@@ -409,6 +458,7 @@ async function saveEvent(event) {
     await loadEvents();
     await refreshDashboardStats();
   } catch (error) {
+    if (redirectIfAuthError(error)) return;
     console.error("Failed to save event:", error);
     showModalError(error.message || "Unable to save event.");
   } finally {
@@ -441,6 +491,7 @@ async function deleteEvent(eventId) {
     await loadEvents();
     await refreshDashboardStats();
   } catch (error) {
+    if (redirectIfAuthError(error)) return;
     console.error("Failed to delete event:", error);
     showError(error.message || "Unable to delete event.");
   }
@@ -491,6 +542,7 @@ function bindEvents() {
     await Promise.all([
       loadEvents(),
       loadClubs(),
+      loadOrganizers(),
       refreshDashboardStats(),
     ]);
   });
@@ -506,6 +558,7 @@ async function initializeEvents() {
 
   await Promise.all([
     loadClubs(),
+    loadOrganizers(),
     loadEvents(),
     refreshDashboardStats(),
   ]);
