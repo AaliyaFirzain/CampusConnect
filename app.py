@@ -57,6 +57,10 @@ def create_app() -> Flask:
     def admin_dashboard_page():
         """Render the admin dashboard for authenticated admins."""
         return render_template("admin_dashboard.html")
+    @app.get("/app/student")
+    @roles_required("student")
+    def student_dashboard_page():
+        return render_template("student_dashboard.html")
 
     register_blueprints(app)
 
