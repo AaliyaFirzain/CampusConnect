@@ -91,7 +91,7 @@ class Config:
         if not 1 <= db_port <= 65535:
             raise RuntimeError("DB_PORT must be between 1 and 65535.")
 
-        return {
+        db_config = {
             "host": db_host.strip(),
             "port": db_port,
             "user": db_user.strip(),
@@ -102,3 +102,22 @@ class Config:
             "use_unicode": True,
             "connection_timeout": 5,
         }
+
+        db_ssl_ca = os.getenv("DB_SSL_CA")
+
+        if db_ssl_ca:
+            ssl_ca_path = Path(db_ssl_ca)
+
+            if not ssl_ca_path.is_absolute():
+                ssl_ca_path = BASE_DIR / ssl_ca_path
+
+            if not ssl_ca_path.is_file():
+                raise RuntimeError("TiDB CA certificate file was not found.")
+
+            db_config.update({
+                "ssl_ca": str(ssl_ca_path),
+                "ssl_verify_cert": True,
+                "ssl_verify_identity": True,
+            })
+
+        return db_config

@@ -88,15 +88,6 @@ export async function apiRequest(method, url, body = null, customHeaders = {}) {
 
   if (
     STATE_CHANGING_METHODS.has(normalizedMethod) &&
-    !csrfTokenInMemory &&
-    !headers.has("X-CSRF-Token") &&
-    url !== "/api/auth/login"
-  ) {
-    await getCurrentUser();
-  }
-
-  if (
-    STATE_CHANGING_METHODS.has(normalizedMethod) &&
     csrfTokenInMemory &&
     !headers.has("X-CSRF-Token")
   ) {

@@ -198,11 +198,7 @@ async function loadClubs() {
     renderClubs();
   } catch (err) {
     if (err?.status === 401 || err?.status === 403) {
-      window.location.replace(
-        err.status === 401
-          ? "/app?reason=session_expired"
-          : "/app?reason=auth_required"
-      );
+      window.location.replace("/app");
       return;
     }
 
@@ -264,15 +260,6 @@ async function saveClub(event) {
         : "Club created successfully."
     );
   } catch (err) {
-    if (err?.status === 401 || err?.status === 403) {
-      window.location.replace(
-        err.status === 401
-          ? "/app?reason=session_expired"
-          : "/app?reason=auth_required"
-      );
-      return;
-    }
-
     showModalError(err?.message || "Unable to save club.");
 
     saving = false;
@@ -300,15 +287,6 @@ async function deleteClub(club) {
     await loadClubs();
     showFeedback("Club deleted successfully.");
   } catch (err) {
-    if (err?.status === 401 || err?.status === 403) {
-      window.location.replace(
-        err.status === 401
-          ? "/app?reason=session_expired"
-          : "/app?reason=auth_required"
-      );
-      return;
-    }
-
     showError(err?.message || "Unable to delete club.");
   }
 }
@@ -374,15 +352,6 @@ async function manageMembers(club) {
     await loadClubs();
     showFeedback("Member added successfully.");
   } catch (err) {
-    if (err?.status === 401 || err?.status === 403) {
-      window.location.replace(
-        err.status === 401
-          ? "/app?reason=session_expired"
-          : "/app?reason=auth_required"
-      );
-      return;
-    }
-
     showError(err?.message || "Unable to manage club members.");
   }
 }
