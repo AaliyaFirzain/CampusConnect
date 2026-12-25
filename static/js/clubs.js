@@ -25,9 +25,25 @@ const nameInput = document.getElementById("club-name");
 const facultyInput = document.getElementById("club-faculty");
 const descriptionInput = document.getElementById("club-description");
 
+const membersModal = document.getElementById("club-members-modal");
+const membersModalTitle = document.getElementById("club-members-modal-title");
+const closeMembersBtn = document.getElementById("close-club-members-modal-btn");
+const doneMembersBtn = document.getElementById("done-club-members-btn");
+const membersFeedbackEl = document.getElementById("club-members-modal-feedback");
+const membersErrorEl = document.getElementById("club-members-modal-error");
+const memberForm = document.getElementById("club-member-form");
+const memberStudentSelect = document.getElementById("club-member-student");
+const memberRoleSelect = document.getElementById("club-member-role");
+const addMemberBtn = document.getElementById("add-club-member-btn");
+const membersCountEl = document.getElementById("club-members-modal-count");
+const membersTableBody = document.getElementById("club-members-table-body");
+const refreshBtn = document.getElementById("refresh-btn");
+
 let clubs = [];
 let editingClubId = null;
 let saving = false;
+let activeMembersClub = null;
+let savingMembership = false;
 
 function showError(message) {
   errorEl.textContent = message;
@@ -291,68 +307,315 @@ async function deleteClub(club) {
   }
 }
 
-async function manageMembers(club) {
-  try {
-    const response = await apiGet(`/api/clubs/${club.club_id}`);
+function redirectOnAuthError(err) {
+  if (err?.status === 401 || err?.status === 403) {
+    window.location.replace("/app");
+    return true;
+  }
+  return false;
+}
 
-    const details = response?.club || response;
-    const members = Array.isArray(response?.members)
-      ? response.members
-      : Array.isArray(details?.members)
-        ? details.members
-        : [];
+function showMembersFeedback(message) {
+  if (!membersFeedbackEl || !membersErrorEl) return;
+  membersFeedbackEl.textContent = message;
+  membersFeedbackEl.hidden = false;
+  membersErrorEl.hidden = true;
+}
 
-    let message = `Members of ${club.club_name}:\n\n`;
+function showMembersError(message) {
+  if (!membersErrorEl || !membersFeedbackEl) return;
+  membersErrorEl.textContent = message;
+  membersErrorEl.hidden = false;
+  membersFeedbackEl.hidden = true;
+}
 
-    if (members.length === 0) {
-      message += "No members currently assigned.\n";
-    } else {
-      members.forEach((member) => {
-        message +=
-          `${member.name || member.student_name || "Student"} ` +
-          `| ID: ${member.student_id} ` +
-          `| Role: ${member.role || "Member"}\n`;
-      });
-    }
+function clearMembersMessages() {
+  if (membersFeedbackEl) {
+    membersFeedbackEl.textContent = "";
+    membersFeedbackEl.hidden = true;
+  }
+  if (membersErrorEl) {
+    membersErrorEl.textContent = "";
+    membersErrorEl.hidden = true;
+  }
+}
 
-    message +=
-      "\nEnter a student ID to add a member, or press Cancel to close.";
+function closeMembersModal() {
+  if (savingMembership || !membersModal) return;
 
-    const studentId = window.prompt(message);
+  membersModal.hidden = true;
+  activeMembersClub = null;
+  if (memberForm) memberForm.reset();
+  clearMembersMessages();
+}
 
-    if (studentId === null) return;
+function renderMemberStudentOptions(allStudents, currentMembers) {
+  if (!memberStudentSelect) return;
 
-    if (!studentId.trim()) {
-      window.alert("Please enter a valid student ID.");
-      return;
-    }
+  const existingIds = new Set(
+    currentMembers.map((m) => Number(m.user_id ?? m.student_id))
+  );
+  const available = allStudents.filter(
+    (s) => !existingIds.has(Number(s.user_id))
+  );
 
-    const role = window.prompt(
-      "Enter membership role: Member or Coordinator",
-      "Member"
+  memberStudentSelect.textContent = "";
+
+  if (allStudents.length === 0) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No registered students found";
+    memberStudentSelect.appendChild(opt);
+    memberStudentSelect.disabled = true;
+    if (addMemberBtn) addMemberBtn.disabled = true;
+    return;
+  }
+
+  if (available.length === 0) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "All registered students are already members";
+    memberStudentSelect.appendChild(opt);
+    memberStudentSelect.disabled = true;
+    if (addMemberBtn) addMemberBtn.disabled = true;
+    return;
+  }
+
+  memberStudentSelect.disabled = false;
+  if (addMemberBtn) addMemberBtn.disabled = false;
+
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Select a student";
+  memberStudentSelect.appendChild(placeholder);
+
+  for (const student of available) {
+    const opt = document.createElement("option");
+    opt.value = String(student.user_id);
+    const deptPart = student.department ? ` — ${student.department}` : "";
+    const rollPart = student.roll_number ? `Roll: ${student.roll_number}` : `ID: ${student.user_id}`;
+    opt.textContent = `${student.name} (${rollPart}${deptPart})`;
+    memberStudentSelect.appendChild(opt);
+  }
+}
+
+function renderClubMembersTable(club, currentMembers) {
+  if (membersCountEl) {
+    membersCountEl.textContent = `${currentMembers.length} ${
+      currentMembers.length === 1 ? "member" : "members"
+    }`;
+  }
+
+  if (!membersTableBody) return;
+  membersTableBody.textContent = "";
+
+  if (currentMembers.length === 0) {
+    const tr = document.createElement("tr");
+    const td = createCell("No members assigned to this club yet.");
+    td.colSpan = 5;
+    td.className = "table-placeholder";
+    tr.appendChild(td);
+    membersTableBody.appendChild(tr);
+    return;
+  }
+
+  for (const member of currentMembers) {
+    const studentId = Number(member.user_id ?? member.student_id);
+    const currentRole = member.membership_role || member.role || "Member";
+    const tr = document.createElement("tr");
+
+    tr.appendChild(createCell(member.roll_number || "—", "cell-strong"));
+    tr.appendChild(createCell(member.name || "Student", "cell-strong"));
+    tr.appendChild(createCell(member.department || "—"));
+
+    const roleTd = document.createElement("td");
+    const roleSelect = document.createElement("select");
+    roleSelect.className = "form-input inline-role-select";
+    roleSelect.setAttribute(
+      "aria-label",
+      `Membership role for ${member.name || "student"}`
     );
 
-    if (role === null) return;
-
-    const cleanRole = role.trim();
-
-    if (!["Member", "Coordinator"].includes(cleanRole)) {
-      window.alert("Role must be Member or Coordinator.");
-      return;
-    }
-
-    await apiPost(
-      `/api/clubs/${club.club_id}/members`,
-      {
-        student_id: Number(studentId),
-        role: cleanRole,
+    ["Member", "Coordinator"].forEach((roleName) => {
+      const opt = document.createElement("option");
+      opt.value = roleName;
+      opt.textContent = roleName;
+      if (roleName === currentRole) {
+        opt.selected = true;
       }
-    );
+      roleSelect.appendChild(opt);
+    });
 
-    await loadClubs();
-    showFeedback("Member added successfully.");
+    roleSelect.addEventListener("change", () =>
+      updateMemberRole(club, studentId, roleSelect.value, currentRole, roleSelect)
+    );
+    roleTd.appendChild(roleSelect);
+    tr.appendChild(roleTd);
+
+    const actionsTd = document.createElement("td");
+    actionsTd.className = "actions-col";
+    actionsTd.appendChild(
+      createActionButton(
+        "Remove",
+        "btn btn-danger-outline btn-xs",
+        () => removeMember(club, studentId, member.name || "this student")
+      )
+    );
+    tr.appendChild(actionsTd);
+
+    membersTableBody.appendChild(tr);
+  }
+}
+
+async function refreshMembersModal(club) {
+  const [clubRes, studentsRes] = await Promise.all([
+    apiGet(`/api/clubs/${club.club_id}`),
+    apiGet("/api/students"),
+  ]);
+
+  const details = clubRes?.club || clubRes;
+  const currentMembers = Array.isArray(details?.members)
+    ? details.members
+    : Array.isArray(clubRes?.members)
+      ? clubRes.members
+      : [];
+  const allStudents = Array.isArray(studentsRes?.students)
+    ? studentsRes.students
+    : [];
+
+  renderMemberStudentOptions(allStudents, currentMembers);
+  renderClubMembersTable(club, currentMembers);
+}
+
+async function manageMembers(club) {
+  if (!membersModal) return;
+
+  activeMembersClub = club;
+  clearMembersMessages();
+
+  if (membersModalTitle) {
+    membersModalTitle.textContent = `Manage Members — ${club.club_name}`;
+  }
+  if (memberForm) {
+    memberForm.reset();
+  }
+  if (membersTableBody) {
+    membersTableBody.textContent = "";
+    const tr = document.createElement("tr");
+    const td = createCell("Loading members...");
+    td.colSpan = 5;
+    td.className = "table-placeholder";
+    tr.appendChild(td);
+    membersTableBody.appendChild(tr);
+  }
+
+  membersModal.hidden = false;
+
+  try {
+    await refreshMembersModal(club);
   } catch (err) {
-    showError(err?.message || "Unable to manage club members.");
+    if (redirectOnAuthError(err)) return;
+    showMembersError(err?.message || "Unable to load club members.");
+  }
+}
+
+async function addMemberSubmit(event) {
+  event.preventDefault();
+  if (!activeMembersClub || savingMembership) return;
+
+  clearMembersMessages();
+
+  const rawStudentId = memberStudentSelect?.value || "";
+  const selectedRole = memberRoleSelect?.value || "Member";
+
+  if (!rawStudentId) {
+    showMembersError("Please select a student to add.");
+    memberStudentSelect?.focus();
+    return;
+  }
+
+  const studentId = Number(rawStudentId);
+  if (!Number.isSafeInteger(studentId) || studentId <= 0) {
+    showMembersError("Please select a valid student.");
+    return;
+  }
+
+  savingMembership = true;
+  if (addMemberBtn) {
+    addMemberBtn.disabled = true;
+    addMemberBtn.textContent = "Adding...";
+  }
+
+  try {
+    await apiPost(`/api/clubs/${activeMembersClub.club_id}/members`, {
+      student_id: studentId,
+      role: selectedRole,
+    });
+
+    savingMembership = false;
+    if (addMemberBtn) {
+      addMemberBtn.textContent = "Add Member";
+    }
+
+    await Promise.all([
+      refreshMembersModal(activeMembersClub),
+      loadClubs(),
+    ]);
+    showMembersFeedback("Member added successfully.");
+  } catch (err) {
+    savingMembership = false;
+    if (addMemberBtn) {
+      addMemberBtn.disabled = false;
+      addMemberBtn.textContent = "Add Member";
+    }
+
+    if (redirectOnAuthError(err)) return;
+    showMembersError(err?.message || "Unable to add club member.");
+  }
+}
+
+async function updateMemberRole(club, studentId, newRole, previousRole, selectEl) {
+  clearMembersMessages();
+  selectEl.disabled = true;
+
+  try {
+    await apiPatch(`/api/clubs/${club.club_id}/members/${studentId}`, {
+      role: newRole,
+    });
+
+    await Promise.all([
+      refreshMembersModal(club),
+      loadClubs(),
+    ]);
+    showMembersFeedback("Membership role updated.");
+  } catch (err) {
+    selectEl.value = previousRole;
+    selectEl.disabled = false;
+
+    if (redirectOnAuthError(err)) return;
+    showMembersError(err?.message || "Unable to update membership role.");
+  }
+}
+
+async function removeMember(club, studentId, studentName) {
+  const confirmed = window.confirm(
+    `Remove ${studentName} from "${club.club_name}"?`
+  );
+  if (!confirmed) return;
+
+  clearMembersMessages();
+
+  try {
+    await apiDelete(`/api/clubs/${club.club_id}/members/${studentId}`);
+
+    await Promise.all([
+      refreshMembersModal(club),
+      loadClubs(),
+    ]);
+    showMembersFeedback("Member removed from club.");
+  } catch (err) {
+    if (redirectOnAuthError(err)) return;
+    showMembersError(err?.message || "Unable to remove club member.");
   }
 }
 
@@ -379,9 +642,36 @@ if (modal) {
 }
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && modal && !modal.hidden) {
-    closeModal();
+  if (event.key === "Escape") {
+    if (modal && !modal.hidden) {
+      closeModal();
+    }
+    if (membersModal && !membersModal.hidden) {
+      closeMembersModal();
+    }
   }
 });
+
+if (memberForm) {
+  memberForm.addEventListener("submit", addMemberSubmit);
+}
+
+if (closeMembersBtn) {
+  closeMembersBtn.addEventListener("click", closeMembersModal);
+}
+
+if (doneMembersBtn) {
+  doneMembersBtn.addEventListener("click", closeMembersModal);
+}
+
+if (membersModal) {
+  membersModal.addEventListener("click", (event) => {
+    if (event.target === membersModal) closeMembersModal();
+  });
+}
+
+if (refreshBtn) {
+  refreshBtn.addEventListener("click", loadClubs);
+}
 
 loadClubs();

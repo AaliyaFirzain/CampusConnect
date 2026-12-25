@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student Dashboard | CampusConnect</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261225b">
 </head>
 <body class="dashboard-page">
   <header class="topbar">
@@ -56,6 +56,40 @@
       </section>
     </div>
   </main>
-  <script type="module" src="/static/js/student.js"></script>
+  <!-- CLUB DETAILS MODAL -->
+  <div
+    id="student-club-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="student-club-modal-title"
+    hidden
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="student-club-modal-title" class="modal-title">Club Details</h2>
+        <button
+          type="button"
+          id="close-student-club-modal-btn"
+          class="modal-close-btn"
+          aria-label="Close modal"
+        >&times;</button>
+      </div>
+
+      <div id="student-club-modal-error" class="alert alert-error" role="alert" hidden></div>
+
+      <div id="student-club-details-body" class="club-details-body">
+        <p class="table-placeholder">Loading club details...</p>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="done-student-club-modal-btn" class="btn btn-outline btn-compact">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/js/student.js?v=20261225b"></script>
 </body>
 </html>

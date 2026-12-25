@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Dashboard — CampusConnect</title>
-  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/style.css?v=20261225" />
 </head>
 
 <body class="dashboard-page">
@@ -379,6 +379,92 @@
     </div>
   </div>
 
+  <!-- CLUB MEMBERS MODAL -->
+  <div
+    id="club-members-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="club-members-modal-title"
+    hidden
+  >
+    <div class="modal-card modal-card-wide">
+
+      <div class="modal-header">
+        <h2 id="club-members-modal-title" class="modal-title">Manage Club Members</h2>
+
+        <button
+          type="button"
+          id="close-club-members-modal-btn"
+          class="modal-close-btn"
+          aria-label="Close modal"
+        >&times;</button>
+      </div>
+
+      <div id="club-members-modal-feedback" class="alert alert-success" role="status" aria-live="polite" hidden></div>
+      <div id="club-members-modal-error" class="alert alert-error" role="alert" aria-live="polite" hidden></div>
+
+      <form id="club-member-form" class="modal-form" novalidate>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="club-member-student" class="form-label">Select Student *</label>
+            <select id="club-member-student" name="student_id" class="form-input" required>
+              <option value="">Loading students...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="club-member-role" class="form-label">Membership Role *</label>
+            <select id="club-member-role" name="role" class="form-input" required>
+              <option value="Member">Member</option>
+              <option value="Coordinator">Coordinator</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions modal-actions-inline">
+          <button type="submit" id="add-club-member-btn" class="btn btn-primary btn-compact">
+            Add Member
+          </button>
+        </div>
+      </form>
+
+      <div class="members-list-section">
+        <div class="section-header-row">
+          <h3 class="section-heading">Current Members</h3>
+          <span class="section-count" id="club-members-modal-count">0 members</span>
+        </div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Roll No.</th>
+                  <th scope="col">Student Name</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Role</th>
+                  <th scope="col" class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="club-members-table-body">
+                <tr>
+                  <td colspan="5" class="table-placeholder">Loading members...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="done-club-members-btn" class="btn btn-outline btn-compact">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- EVENT ADD / EDIT MODAL -->
   <div
     id="event-modal"
@@ -463,8 +549,8 @@
   </div>
 
   <!-- JAVASCRIPT FILES -->
-  <script type="module" src="/static/js/admin.js"></script>
-  <script type="module" src="/static/js/clubs.js"></script>
+  <script type="module" src="/static/js/admin.js?v=20261225"></script>
+  <script type="module" src="/static/js/clubs.js?v=20261225"></script>
   <script type="module" src="/static/js/events.js"></script>
 
 </body>

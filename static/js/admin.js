@@ -185,8 +185,6 @@ function setLoadingState(isLoading) {
     });
 
     setPlaceholderRow(studentsBodyEl, 7, "Loading students...");
-    setPlaceholderRow(eventsBodyEl, 11, "Loading events report...");
-    setPlaceholderRow(clubsBodyEl, 6, "Loading clubs report...");
   }
 }
 
@@ -719,12 +717,10 @@ async function loadAdminData() {
   setLoadingState(true);
 
   try {
-    const [dashboardRes, studentsRes, eventsRes, clubsRes] =
+    const [dashboardRes, studentsRes] =
       await Promise.all([
         apiGet("/api/admin/dashboard"),
         apiGet("/api/students"),
-        apiGet("/api/admin/reports/events"),
-        apiGet("/api/admin/reports/clubs"),
       ]);
 
     renderDashboardStats(
@@ -734,16 +730,6 @@ async function loadAdminData() {
     renderStudentsTable(
       studentsRes ? studentsRes.students : [],
       studentsRes ? studentsRes.count : 0
-    );
-
-    renderEventsReport(
-      eventsRes ? eventsRes.events : [],
-      eventsRes ? eventsRes.count : 0
-    );
-
-    renderClubsReport(
-      clubsRes ? clubsRes.clubs : [],
-      clubsRes ? clubsRes.count : 0
     );
 
     setStatus("Up to date", "ready");

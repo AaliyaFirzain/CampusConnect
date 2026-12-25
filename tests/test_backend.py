@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,7 +32,7 @@ ORGANIZER_ONE_EMAIL = "organizer.one@campusconnect.test"
 ORGANIZER_TWO_EMAIL = "organizer.two@campusconnect.test"
 STUDENT_ONE_EMAIL = "student.one@campusconnect.test"
 STUDENT_TWO_EMAIL = "student.two@campusconnect.test"
-FUTURE_EVENT = "2026-12-20T10:00:00"
+FUTURE_EVENT = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%dT10:00:00")
 
 
 def _validated_test_db():
@@ -698,6 +699,115 @@ class CampusConnectBackendTests(unittest.TestCase):
             admin_token,
         )
         self.assertEqual(blocked_event_delete.status_code, 409)
+
+    def test_dual_portals_and_club_member_lifecycle(self):
+        # Role-selection landing and separate portal logins render cleanly
+        portal_select = self.client.get("/app")
+        self.assertEqual(portal_select.status_code, 200)
+        self.assertIn("Choose your portal", portal_select.get_data(as_text=True))
+
+        student_login_page = self.client.get("/app/login/student")
+        admin_login_page = self.client.get("/app/login/admin")
+        self.assertEqual(student_login_page.status_code, 200)
+        self.assertEqual(admin_login_page.status_code, 200)
+        self.assertIn('data-selected-role="student"', student_login_page.get_data(as_text=True))
+        self.assertIn('data-selected-role="admin"', admin_login_page.get_data(as_text=True))
+
+        # Unauthenticated dashboard access blocked
+        self.assertEqual(self.client.get("/app/student").status_code, 401)
+        self.assertEqual(self.client.get("/app/admin").status_code, 401)
+
+        # Admin portal access & club member lifecycle
+        admin_token, _admin = self._login(ADMIN_EMAIL)
+        self.assertEqual(self.client.get("/app/admin").status_code, 200)
+        self.assertEqual(self.client.get("/app/student").status_code, 403)
+
+        s1 = self._create_student(admin_token, STUDENT_ONE_EMAIL, "CS2201", name="Sara Khan")
+        s2 = self._create_student(admin_token, STUDENT_TWO_EMAIL, "CS2202", name="Nikhil Roy")
+
+        c1_res = self._write("post", "/api/clubs", admin_token, {"club_name": "Dataverse"})
+        c2_res = self._write("post", "/api/clubs", admin_token, {"club_name": "Astra Club"})
+        self.assertEqual(c1_res.status_code, 201)
+        self.assertEqual(c2_res.status_code, 201)
+        c1_id = c1_res.get_json()["club"]["club_id"]
+        c2_id = c2_res.get_json()["club"]["club_id"]
+
+        ev_res = self._create_event(
+            admin_token,
+            organizer_id=self.user_ids[ORGANIZER_ONE_EMAIL],
+            max_participants=5,
+            title="AI Expo",
+        )
+        self.assertEqual(ev_res.status_code, 201, ev_res.get_json())
+        event_id = ev_res.get_json()["event"]["event_id"]
+
+        add1 = self._write(
+            "post",
+            f"/api/clubs/{c1_id}/members",
+            admin_token,
+            {"student_id": s1["user_id"], "role": "Coordinator"},
+        )
+        add2 = self._write(
+            "post",
+            f"/api/clubs/{c1_id}/members",
+            admin_token,
+            {"student_id": s2["user_id"], "role": "Member"},
+        )
+        add_c2 = self._write(
+            "post",
+            f"/api/clubs/{c2_id}/members",
+            admin_token,
+            {"student_id": s1["user_id"], "role": "Member"},
+        )
+        self.assertEqual(add1.status_code, 201)
+        self.assertEqual(add2.status_code, 201)
+        self.assertEqual(add_c2.status_code, 201)
+
+        dup = self._write(
+            "post",
+            f"/api/clubs/{c1_id}/members",
+            admin_token,
+            {"student_id": s1["user_id"], "role": "Member"},
+        )
+        self.assertEqual(dup.status_code, 409)
+
+        clubs_after_add = self.client.get("/api/clubs").get_json()["clubs"]
+        counts = {c["club_id"]: c["member_count"] for c in clubs_after_add}
+        self.assertEqual(counts[c1_id], 2)
+        self.assertEqual(counts[c2_id], 1)
+
+        c1_details = self.client.get(f"/api/clubs/{c1_id}").get_json()["club"]
+        by_id = {m["user_id"]: m for m in c1_details["members"]}
+        self.assertEqual(by_id[s1["user_id"]]["membership_role"], "Coordinator")
+        self.assertEqual(by_id[s2["user_id"]]["membership_role"], "Member")
+
+        del_res = self._write("delete", f"/api/clubs/{c1_id}/members/{s2['user_id']}", admin_token)
+        self.assertEqual(del_res.status_code, 200)
+        clubs_after_del = self.client.get("/api/clubs").get_json()["clubs"]
+        counts_after = {c["club_id"]: c["member_count"] for c in clubs_after_del}
+        self.assertEqual(counts_after[c1_id], 1)
+        self.assertEqual(counts_after[c2_id], 1)
+
+        self.client.post("/api/auth/logout", headers={"X-CSRF-Token": admin_token})
+
+        # Student portal access, club view (with member_count, no PII roster), event registration
+        student_token, _stu = self._login(STUDENT_ONE_EMAIL)
+        self.assertEqual(self.client.get("/app/student").status_code, 200)
+        self.assertEqual(self.client.get("/app/admin").status_code, 403)
+
+        stu_clubs = self.client.get("/api/clubs").get_json()["clubs"]
+        self.assertEqual({c["club_id"]: c["member_count"] for c in stu_clubs}[c1_id], 1)
+        self.assertNotIn("members", self.client.get(f"/api/clubs/{c1_id}").get_json()["club"])
+
+        upcoming = self.client.get("/api/events?upcoming=true")
+        self.assertEqual(upcoming.status_code, 200)
+        self.assertEqual(upcoming.get_json()["events"][0]["title"], "AI Expo")
+
+        reg = self._write("post", "/api/registrations", student_token, {"event_id": event_id})
+        self.assertEqual(reg.status_code, 201)
+        regs = self.client.get("/api/registrations")
+        self.assertEqual(regs.status_code, 200)
+        self.assertEqual(regs.get_json()["count"], 1)
 
 
 if __name__ == "__main__":
